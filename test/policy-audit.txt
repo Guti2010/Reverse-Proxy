@@ -1,0 +1,780 @@
+
+================================================================================
+RUNNER
+================================================================================
+Namespace=rp Release=proyecto
+ChartDir=C:\Users\alegu\Documents\Verano\2025-2026-2023066266-IC7602\Proyectos\ReverseProxy\proyecto
+Values=C:\Users\alegu\Documents\Verano\2025-2026-2023066266-IC7602\Proyectos\ReverseProxy\proyecto\values.yaml
+BaseUrl=http://localhost:30080 Host=api.local RedisPod=redis-master-0
+Policies=LRU, MRU, LFU, FIFO, RANDOM
+Evidence=C:\Users\alegu\Documents\Verano\2025-2026-2023066266-IC7602\Proyectos\ReverseProxy\test\policy-audit.txt
+
+================================================================================
+POLICY_START LRU
+================================================================================
+
+================================================================================
+HELM_UPGRADE CACHE_POLICY=LRU
+================================================================================
+
+================================================================================
+ROLLOUT_WAIT deploy/proyecto-proxy
+================================================================================
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+deployment "proyecto-proxy" successfully rolled out
+
+================================================================================
+HEALTH_WAIT http://localhost:30080/_health
+================================================================================
+ENV CACHE_POLICY=LRU
+
+================================================================================
+REDIS_CLEAR cache:*
+================================================================================
+
+================================================================================
+LIST_A_HTTP_BEFORE i=1..10
+================================================================================
+i     uuid
+---   ------------------------------------
+1     bad3ee09-4201-4719-a78c-d889671e48e2
+2     6db567cb-dbc1-415c-a31f-74f2ab0ea449
+3     d6ecca10-5068-4a00-a518-feb121164000
+4     632fdb2e-ce51-44a5-ad06-56ef6a041b48
+5     50400f63-78bb-4f06-a1fe-1edf0e3871a2
+6     f3a96230-06bf-4859-9a26-1ad3da50ceff
+7     5aaf17b1-9cc3-4c03-a8fe-445753a56ac5
+8     be9880df-cc8f-4af1-b1d4-3bcfa93c54b7
+9     0dcb229a-7a5d-4762-84fa-ff8f26b368fb
+10    a69b6a37-6fad-472a-87e3-375f26a45e68
+
+================================================================================
+LIST_B_REDIS_BEFORE cache:v:k:* (post warm-up)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+APPLY_POLICY_ACTION_AND_INSERT i=11
+================================================================================
+Policy action (LRU): touch i=1. Expect i=1 SAME and i=2 CHANGES after inserting i=11.
+Insert i=11 to force eviction
+
+================================================================================
+LIST_B_REDIS_AFTER_INSERT cache:v:k:* (immediate)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_B_REDIS_KEYS_BEFORE_AFTER_INSERT (immediate)
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:03eee44766025e29
+
+Added keys:
+  cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_A_HTTP_BEFORE_AFTER
+================================================================================
+i     change   uuid_before -> uuid_after
+---   ------   ----------------------------------------------
+1     same    bad3ee09-4201-4719-a78c-d889671e48e2 -> bad3ee09-4201-4719-a78c-d889671e48e2
+2     CHANGED 6db567cb-dbc1-415c-a31f-74f2ab0ea449 -> 48d6299b-a09c-4fe4-8e4b-2fc398991040
+3     CHANGED d6ecca10-5068-4a00-a518-feb121164000 -> c7e0b002-4885-48db-9ff1-b33533935208
+4     CHANGED 632fdb2e-ce51-44a5-ad06-56ef6a041b48 -> e6fb8da0-712a-4413-8c63-eb5690a4e660
+5     CHANGED 50400f63-78bb-4f06-a1fe-1edf0e3871a2 -> 088d715b-80a3-4423-a5ae-85c7dd8f9916
+6     CHANGED f3a96230-06bf-4859-9a26-1ad3da50ceff -> b578e162-200f-42a2-b33c-2d9c5ce917fe
+7     CHANGED 5aaf17b1-9cc3-4c03-a8fe-445753a56ac5 -> 2d4e0010-49ca-47b2-a23c-dfff44945f1a
+8     CHANGED be9880df-cc8f-4af1-b1d4-3bcfa93c54b7 -> 145c8e22-d076-4225-8118-f89c53bca4a4
+9     CHANGED 0dcb229a-7a5d-4762-84fa-ff8f26b368fb -> adab7e89-177c-4579-9254-e6ae6e43e454
+10    CHANGED a69b6a37-6fad-472a-87e3-375f26a45e68 -> 1107d72e-4662-4782-a37e-dca67144064c
+
+Changed i: 2, 3, 4, 5, 6, 7, 8, 9, 10
+
+================================================================================
+LIST_B_REDIS_AFTER_POST_READS cache:v:k:* (post reads)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+COMPARE_B_REDIS_KEYS_AFTER_INSERT_vs_AFTER_POST_READS
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:b141ed5255fd7313
+
+Added keys:
+  cache:v:k:03eee44766025e29
+
+================================================================================
+VERDICT
+================================================================================
+Policy: LRU
+i=1 before: bad3ee09-4201-4719-a78c-d889671e48e2
+i=1 after : bad3ee09-4201-4719-a78c-d889671e48e2
+i=2 before: 6db567cb-dbc1-415c-a31f-74f2ab0ea449
+i=2 after : 48d6299b-a09c-4fe4-8e4b-2fc398991040
+Changed i : 2, 3, 4, 5, 6, 7, 8, 9, 10
+OK: LRU kept i=1 and evicted i=2.
+
+================================================================================
+POLICY_END LRU
+================================================================================
+
+================================================================================
+POLICY_START MRU
+================================================================================
+
+================================================================================
+HELM_UPGRADE CACHE_POLICY=MRU
+================================================================================
+
+================================================================================
+ROLLOUT_WAIT deploy/proyecto-proxy
+================================================================================
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+deployment "proyecto-proxy" successfully rolled out
+
+================================================================================
+HEALTH_WAIT http://localhost:30080/_health
+================================================================================
+ENV CACHE_POLICY=MRU
+
+================================================================================
+REDIS_CLEAR cache:*
+================================================================================
+
+================================================================================
+LIST_A_HTTP_BEFORE i=1..10
+================================================================================
+i     uuid
+---   ------------------------------------
+1     de224c47-e6b3-4e3b-b7a1-e9eedb0eaa1e
+2     1c682696-98bd-4f91-bb88-08cb742e3c4b
+3     ab8d5579-ec27-4f9f-abe6-30c2e6578563
+4     0244009e-f812-4b6f-887c-3d1f65b86076
+5     758df3e9-890b-4bba-8a9d-7f4c3b705610
+6     74929403-06ef-4078-b503-ab79464b5ea9
+7     6d3f57ea-1f75-4e3a-992f-d117c5bd8d99
+8     6579dae6-eb96-496e-a603-ca10c17d7ab7
+9     450a6dae-429c-4b62-b7c3-2889e624f3f1
+10    bad72258-811d-4fcd-bc21-16e8de1c4648
+
+================================================================================
+LIST_B_REDIS_BEFORE cache:v:k:* (post warm-up)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+APPLY_POLICY_ACTION_AND_INSERT i=11
+================================================================================
+Policy action (MRU): touch i=1. Expect i=1 CHANGES after inserting i=11.
+Insert i=11 to force eviction
+
+================================================================================
+LIST_B_REDIS_AFTER_INSERT cache:v:k:* (immediate)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_B_REDIS_KEYS_BEFORE_AFTER_INSERT (immediate)
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:03eee14766025910
+
+Added keys:
+  cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_A_HTTP_BEFORE_AFTER
+================================================================================
+i     change   uuid_before -> uuid_after
+---   ------   ----------------------------------------------
+1     CHANGED de224c47-e6b3-4e3b-b7a1-e9eedb0eaa1e -> e1257e11-8a77-4c0d-a50b-342886dea0dd
+2     same    1c682696-98bd-4f91-bb88-08cb742e3c4b -> 1c682696-98bd-4f91-bb88-08cb742e3c4b
+3     same    ab8d5579-ec27-4f9f-abe6-30c2e6578563 -> ab8d5579-ec27-4f9f-abe6-30c2e6578563
+4     same    0244009e-f812-4b6f-887c-3d1f65b86076 -> 0244009e-f812-4b6f-887c-3d1f65b86076
+5     same    758df3e9-890b-4bba-8a9d-7f4c3b705610 -> 758df3e9-890b-4bba-8a9d-7f4c3b705610
+6     same    74929403-06ef-4078-b503-ab79464b5ea9 -> 74929403-06ef-4078-b503-ab79464b5ea9
+7     same    6d3f57ea-1f75-4e3a-992f-d117c5bd8d99 -> 6d3f57ea-1f75-4e3a-992f-d117c5bd8d99
+8     same    6579dae6-eb96-496e-a603-ca10c17d7ab7 -> 6579dae6-eb96-496e-a603-ca10c17d7ab7
+9     same    450a6dae-429c-4b62-b7c3-2889e624f3f1 -> 450a6dae-429c-4b62-b7c3-2889e624f3f1
+10    same    bad72258-811d-4fcd-bc21-16e8de1c4648 -> bad72258-811d-4fcd-bc21-16e8de1c4648
+
+Changed i: 1
+
+================================================================================
+LIST_B_REDIS_AFTER_POST_READS cache:v:k:* (post reads)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+COMPARE_B_REDIS_KEYS_AFTER_INSERT_vs_AFTER_POST_READS
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:b141ed5255fd7313
+
+Added keys:
+  cache:v:k:03eee14766025910
+
+================================================================================
+VERDICT
+================================================================================
+Policy: MRU
+i=1 before: de224c47-e6b3-4e3b-b7a1-e9eedb0eaa1e
+i=1 after : e1257e11-8a77-4c0d-a50b-342886dea0dd
+i=2 before: 1c682696-98bd-4f91-bb88-08cb742e3c4b
+i=2 after : 1c682696-98bd-4f91-bb88-08cb742e3c4b
+Changed i : 1
+OK: MRU evicted i=1.
+
+================================================================================
+POLICY_END MRU
+================================================================================
+
+================================================================================
+POLICY_START LFU
+================================================================================
+
+================================================================================
+HELM_UPGRADE CACHE_POLICY=LFU
+================================================================================
+
+================================================================================
+ROLLOUT_WAIT deploy/proyecto-proxy
+================================================================================
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+deployment "proyecto-proxy" successfully rolled out
+
+================================================================================
+HEALTH_WAIT http://localhost:30080/_health
+================================================================================
+ENV CACHE_POLICY=LFU
+
+================================================================================
+REDIS_CLEAR cache:*
+================================================================================
+
+================================================================================
+LIST_A_HTTP_BEFORE i=1..10
+================================================================================
+i     uuid
+---   ------------------------------------
+1     075d9552-8579-4ad3-bb2c-db09bebb04b9
+2     f126a98d-9555-4f84-b74c-c3db5836b6d3
+3     c885d1f2-4d14-4e7e-9040-8ccc946f96c9
+4     ef7c9fca-0171-4348-a9ed-f827b0460d85
+5     7ef0b3d5-5401-40de-921b-07de02d8f8d9
+6     f8e5ee41-317d-4553-84ce-ba63c51968ec
+7     85588c79-d9cc-4379-895c-f6a6ac2ccbe5
+8     0b1e9fd2-5c9c-428b-bc0b-41fa58545668
+9     a723576c-a8e2-417a-abd2-30a4cf1e6aa3
+10    7fff5fc9-ebd2-44f6-a922-8825ccffa763
+
+================================================================================
+LIST_B_REDIS_BEFORE cache:v:k:* (post warm-up)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+APPLY_POLICY_ACTION_AND_INSERT i=11
+================================================================================
+Policy action (LFU): make i=2 high-frequency, then make it least-recent. Hit i=2 6 times, then hit i=1 once, then hit i=3..10 once. Expect LFU keeps i=2.
+Insert i=11 to force eviction
+
+================================================================================
+LIST_B_REDIS_AFTER_INSERT cache:v:k:* (immediate)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_B_REDIS_KEYS_BEFORE_AFTER_INSERT (immediate)
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:03eee14766025910
+
+Added keys:
+  cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_A_HTTP_BEFORE_AFTER
+================================================================================
+i     change   uuid_before -> uuid_after
+---   ------   ----------------------------------------------
+1     CHANGED 075d9552-8579-4ad3-bb2c-db09bebb04b9 -> 7e765eaf-51ea-44a6-8e18-77dce8015bf6
+2     same    f126a98d-9555-4f84-b74c-c3db5836b6d3 -> f126a98d-9555-4f84-b74c-c3db5836b6d3
+3     same    c885d1f2-4d14-4e7e-9040-8ccc946f96c9 -> c885d1f2-4d14-4e7e-9040-8ccc946f96c9
+4     same    ef7c9fca-0171-4348-a9ed-f827b0460d85 -> ef7c9fca-0171-4348-a9ed-f827b0460d85
+5     same    7ef0b3d5-5401-40de-921b-07de02d8f8d9 -> 7ef0b3d5-5401-40de-921b-07de02d8f8d9
+6     same    f8e5ee41-317d-4553-84ce-ba63c51968ec -> f8e5ee41-317d-4553-84ce-ba63c51968ec
+7     same    85588c79-d9cc-4379-895c-f6a6ac2ccbe5 -> 85588c79-d9cc-4379-895c-f6a6ac2ccbe5
+8     same    0b1e9fd2-5c9c-428b-bc0b-41fa58545668 -> 0b1e9fd2-5c9c-428b-bc0b-41fa58545668
+9     same    a723576c-a8e2-417a-abd2-30a4cf1e6aa3 -> a723576c-a8e2-417a-abd2-30a4cf1e6aa3
+10    same    7fff5fc9-ebd2-44f6-a922-8825ccffa763 -> 7fff5fc9-ebd2-44f6-a922-8825ccffa763
+
+Changed i: 1
+
+================================================================================
+LIST_B_REDIS_AFTER_POST_READS cache:v:k:* (post reads)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+COMPARE_B_REDIS_KEYS_AFTER_INSERT_vs_AFTER_POST_READS
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:b141ed5255fd7313
+
+Added keys:
+  cache:v:k:03eee14766025910
+
+================================================================================
+VERDICT
+================================================================================
+Policy: LFU
+i=1 before: 075d9552-8579-4ad3-bb2c-db09bebb04b9
+i=1 after : 7e765eaf-51ea-44a6-8e18-77dce8015bf6
+i=2 before: f126a98d-9555-4f84-b74c-c3db5836b6d3
+i=2 after : f126a98d-9555-4f84-b74c-c3db5836b6d3
+Changed i : 1
+OK: LFU kept i=2 under high-frequency, least-recent pattern.
+
+================================================================================
+POLICY_END LFU
+================================================================================
+
+================================================================================
+POLICY_START FIFO
+================================================================================
+
+================================================================================
+HELM_UPGRADE CACHE_POLICY=FIFO
+================================================================================
+
+================================================================================
+ROLLOUT_WAIT deploy/proyecto-proxy
+================================================================================
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+deployment "proyecto-proxy" successfully rolled out
+
+================================================================================
+HEALTH_WAIT http://localhost:30080/_health
+================================================================================
+ENV CACHE_POLICY=FIFO
+
+================================================================================
+REDIS_CLEAR cache:*
+================================================================================
+
+================================================================================
+LIST_A_HTTP_BEFORE i=1..10
+================================================================================
+i     uuid
+---   ------------------------------------
+1     93d227a1-4428-4a4e-bbe8-10b9c025fcfd
+2     cf4e6604-6374-42d9-a7c1-7561cefd8f40
+3     49696a0f-be14-43f6-aeef-f4ba366cc48d
+4     8f3f7871-59a8-4bd4-b327-5027feedd281
+5     9e4879c0-912d-4c1b-ab6a-d50a65067205
+6     24456f46-28db-4e96-b879-79fb734217fd
+7     86adb866-bad4-487b-bc38-d81971d7edeb
+8     9c941028-0186-42af-bc83-6d4883345047
+9     fb34f366-c53d-47af-8dd1-024d88e5858c
+10    28710cbe-b886-4b25-9d37-65ab9771ee07
+
+================================================================================
+LIST_B_REDIS_BEFORE cache:v:k:* (post warm-up)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+APPLY_POLICY_ACTION_AND_INSERT i=11
+================================================================================
+Policy action (FIFO): none. Expect i=1 CHANGES after inserting i=11.
+Insert i=11 to force eviction
+
+================================================================================
+LIST_B_REDIS_AFTER_INSERT cache:v:k:* (immediate)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_B_REDIS_KEYS_BEFORE_AFTER_INSERT (immediate)
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:03eee14766025910
+
+Added keys:
+  cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_A_HTTP_BEFORE_AFTER
+================================================================================
+i     change   uuid_before -> uuid_after
+---   ------   ----------------------------------------------
+1     CHANGED 93d227a1-4428-4a4e-bbe8-10b9c025fcfd -> ac07fdd7-5b84-4dd9-a383-2dacbd4a74df
+2     CHANGED cf4e6604-6374-42d9-a7c1-7561cefd8f40 -> bc79b955-8f6d-4dc3-b83a-71d0a09678d0
+3     CHANGED 49696a0f-be14-43f6-aeef-f4ba366cc48d -> d5de4b8f-2bbe-4a5b-ad2e-f9847dc0e7d2
+4     CHANGED 8f3f7871-59a8-4bd4-b327-5027feedd281 -> 8cd03bdf-b9e2-47ab-90c9-c63322b60082
+5     CHANGED 9e4879c0-912d-4c1b-ab6a-d50a65067205 -> 89d8d0c1-621f-4671-a58b-dc3e400cb6f4
+6     CHANGED 24456f46-28db-4e96-b879-79fb734217fd -> 0367b86f-41c0-4393-a152-7ccdd4d1268f
+7     CHANGED 86adb866-bad4-487b-bc38-d81971d7edeb -> 542ce15b-76ac-4d16-a42d-d2bc4f02bd3b
+8     CHANGED 9c941028-0186-42af-bc83-6d4883345047 -> b1e1e169-63e2-4e4f-8d02-679dab6e4838
+9     CHANGED fb34f366-c53d-47af-8dd1-024d88e5858c -> bd729fc2-dc86-4d10-996f-b47c3d0fdea3
+10    CHANGED 28710cbe-b886-4b25-9d37-65ab9771ee07 -> 7f84491a-8faf-40c9-abf4-75d6e36ae8b2
+
+Changed i: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+
+================================================================================
+LIST_B_REDIS_AFTER_POST_READS cache:v:k:* (post reads)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+COMPARE_B_REDIS_KEYS_AFTER_INSERT_vs_AFTER_POST_READS
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:b141ed5255fd7313
+
+Added keys:
+  cache:v:k:03eee14766025910
+
+================================================================================
+VERDICT
+================================================================================
+Policy: FIFO
+i=1 before: 93d227a1-4428-4a4e-bbe8-10b9c025fcfd
+i=1 after : ac07fdd7-5b84-4dd9-a383-2dacbd4a74df
+i=2 before: cf4e6604-6374-42d9-a7c1-7561cefd8f40
+i=2 after : bc79b955-8f6d-4dc3-b83a-71d0a09678d0
+Changed i : 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+OK: FIFO evicted i=1.
+
+================================================================================
+POLICY_END FIFO
+================================================================================
+
+================================================================================
+POLICY_START RANDOM
+================================================================================
+
+================================================================================
+HELM_UPGRADE CACHE_POLICY=RANDOM
+================================================================================
+
+================================================================================
+ROLLOUT_WAIT deploy/proyecto-proxy
+================================================================================
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "proyecto-proxy" rollout to finish: 1 old replicas are pending termination...
+deployment "proyecto-proxy" successfully rolled out
+
+================================================================================
+HEALTH_WAIT http://localhost:30080/_health
+================================================================================
+ENV CACHE_POLICY=RANDOM
+
+================================================================================
+REDIS_CLEAR cache:*
+================================================================================
+
+================================================================================
+LIST_A_HTTP_BEFORE i=1..10
+================================================================================
+i     uuid
+---   ------------------------------------
+1     0ed35a31-fc32-44d9-8c01-6a1dc022b001
+2     e3de7001-cfda-4dba-9d27-7fd8bf5b8e3b
+3     a3b4da09-260f-45ff-be66-cea4a2b6510d
+4     19eed0f2-411e-4bbb-905e-b67ea271144e
+5     698294ef-cf96-4b5a-8bb8-518c4fc2674f
+6     389d83f3-447f-4760-a5b4-ceee66a0c3d5
+7     d83790d1-36ec-441f-96a5-a99526659e7c
+8     b053bec3-2914-46ed-b40d-c3bd670df6d3
+9     2ebfe39e-de3d-42cb-a70a-4528f3fc17fc
+10    2a0fd5e1-c293-4c95-81c2-08b31c3ca3b8
+
+================================================================================
+LIST_B_REDIS_BEFORE cache:v:k:* (post warm-up)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+
+================================================================================
+APPLY_POLICY_ACTION_AND_INSERT i=11
+================================================================================
+Policy action (RANDOM): none. Expect at least 1 CHANGED i after inserting i=11.
+Insert i=11 to force eviction
+
+================================================================================
+LIST_B_REDIS_AFTER_INSERT cache:v:k:* (immediate)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee34766025c76
+cache:v:k:03eee44766025e29
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_B_REDIS_KEYS_BEFORE_AFTER_INSERT (immediate)
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:03eee54766025fdc
+
+Added keys:
+  cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_A_HTTP_BEFORE_AFTER
+================================================================================
+i     change   uuid_before -> uuid_after
+---   ------   ----------------------------------------------
+1     same    0ed35a31-fc32-44d9-8c01-6a1dc022b001 -> 0ed35a31-fc32-44d9-8c01-6a1dc022b001
+2     same    e3de7001-cfda-4dba-9d27-7fd8bf5b8e3b -> e3de7001-cfda-4dba-9d27-7fd8bf5b8e3b
+3     same    a3b4da09-260f-45ff-be66-cea4a2b6510d -> a3b4da09-260f-45ff-be66-cea4a2b6510d
+4     same    19eed0f2-411e-4bbb-905e-b67ea271144e -> 19eed0f2-411e-4bbb-905e-b67ea271144e
+5     CHANGED 698294ef-cf96-4b5a-8bb8-518c4fc2674f -> 235f008d-1591-4a44-8caf-7bcc6558ef84
+6     same    389d83f3-447f-4760-a5b4-ceee66a0c3d5 -> 389d83f3-447f-4760-a5b4-ceee66a0c3d5
+7     same    d83790d1-36ec-441f-96a5-a99526659e7c -> d83790d1-36ec-441f-96a5-a99526659e7c
+8     same    b053bec3-2914-46ed-b40d-c3bd670df6d3 -> b053bec3-2914-46ed-b40d-c3bd670df6d3
+9     same    2ebfe39e-de3d-42cb-a70a-4528f3fc17fc -> 2ebfe39e-de3d-42cb-a70a-4528f3fc17fc
+10    same    2a0fd5e1-c293-4c95-81c2-08b31c3ca3b8 -> 2a0fd5e1-c293-4c95-81c2-08b31c3ca3b8
+
+Changed i: 5
+
+================================================================================
+LIST_B_REDIS_AFTER_POST_READS cache:v:k:* (post reads)
+================================================================================
+Count cache:v:k:* = 10
+cache:v:k:03eee14766025910
+cache:v:k:03eee44766025e29
+cache:v:k:03eee54766025fdc
+cache:v:k:03eee6476602618f
+cache:v:k:03eee74766026342
+cache:v:k:03eee847660264f5
+cache:v:k:03eee947660266a8
+cache:v:k:03eeea476602685b
+cache:v:k:b141ec5255fd7160
+cache:v:k:b141ed5255fd7313
+
+================================================================================
+COMPARE_B_REDIS_KEYS_AFTER_INSERT_vs_AFTER_POST_READS
+================================================================================
+Before: 10 keys
+After : 10 keys
+
+Removed keys:
+  cache:v:k:03eee34766025c76
+
+Added keys:
+  cache:v:k:03eee54766025fdc
+
+================================================================================
+VERDICT
+================================================================================
+Policy: RANDOM
+i=1 before: 0ed35a31-fc32-44d9-8c01-6a1dc022b001
+i=1 after : 0ed35a31-fc32-44d9-8c01-6a1dc022b001
+i=2 before: e3de7001-cfda-4dba-9d27-7fd8bf5b8e3b
+i=2 after : e3de7001-cfda-4dba-9d27-7fd8bf5b8e3b
+Changed i : 5
+OK: RANDOM changed at least 1 i (non-deterministic).
+
+================================================================================
+POLICY_END RANDOM
+================================================================================
+
+================================================================================
+SUMMARY
+================================================================================
+LRU    PASS
+MRU    PASS
+LFU    PASS
+FIFO   PASS
+RANDOM PASS
+
+================================================================================
+DONE
+================================================================================
+PASS
+Output saved to: C:\Users\alegu\Documents\Verano\2025-2026-2023066266-IC7602\Proyectos\ReverseProxy\test\policy-audit.txt

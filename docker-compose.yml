@@ -1,0 +1,52 @@
+services:
+  proxy:
+    build:
+      context: ./proxy
+      dockerfile: Dockerfile
+    container_name: c_reverse_proxy
+    ports:
+      - "8080:8080"
+    environment:
+      LISTEN_PORT: "8080"
+      # Opción A: ruteo por Host
+      ROUTES: "web.local=web:80,api.local=api:80"
+      # Fallback si no coincide el Host
+      DEFAULT_UPSTREAM: "web:80"
+      ALLOW_ANY_HOST: "0"
+      MAX_HEADER_BYTES: "65536"
+      MAX_BODY_BYTES: "1048576"
+
+      REQUIRE_API_KEY: "1"
+      API_KEYS: "secret123,secret456"
+
+      CACHE_ENABLED: "1"
+      CACHE_POLICY: "LRU"           # LRU | LFU | FIFO | MRU | RANDOM
+      CACHE_MAX_ITEMS: "5"        # capacidad del cache en cantidad de objetos
+      CACHE_TTL_SECONDS: "30"
+      CACHE_MAX_OBJECT_BYTES: "256000" # aprox 256kb
+      AUTH_USER: admin
+      AUTH_PASS: admin123
+      SESSION_TTL_SECONDS: 600
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+    depends_on:
+      - web
+      - api
+      - redis
+
+  web:
+    image: nginx:alpine
+    container_name: upstream_web
+
+  api:
+    image: kennethreitz/httpbin
+    container_name: upstream_api
+    ports:
+      - "8082:80"
+
+  redis:
+    image: redis:alpine
+    container_name: redis
+    ports:
+      - "6379:6379"

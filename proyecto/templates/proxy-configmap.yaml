@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-proxy-config
+data:
+  LISTEN_PORT: {{ .Values.config.LISTEN_PORT | quote }}
+  ROUTES: {{ .Values.config.ROUTES | quote }}
+  DEFAULT_UPSTREAM: {{ .Values.config.DEFAULT_UPSTREAM | quote }}
+  ALLOW_ANY_HOST: {{ .Values.config.ALLOW_ANY_HOST | quote }}
+  MAX_HEADER_BYTES: {{ .Values.config.MAX_HEADER_BYTES | quote }}
+  MAX_BODY_BYTES: {{ .Values.config.MAX_BODY_BYTES | quote }}
+
+  CACHE_ENABLED: {{ .Values.config.CACHE_ENABLED | quote }}
+  CACHE_POLICY: {{ .Values.config.CACHE_POLICY | quote }}
+  CACHE_MAX_ITEMS: {{ .Values.config.CACHE_MAX_ITEMS | quote }}
+  CACHE_TTL_SECONDS: {{ .Values.config.CACHE_TTL_SECONDS | quote }}
+  CACHE_MAX_OBJECT_BYTES: {{ .Values.config.CACHE_MAX_OBJECT_BYTES | quote }}
+
+  REDIS_HOST: {{ .Values.config.REDIS_HOST | quote }}
+  REDIS_PORT: {{ .Values.config.REDIS_PORT | quote }}

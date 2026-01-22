@@ -1,0 +1,176 @@
+
+
+## 0) Pre-checks (una vez)
+
+
+kubectl get ns rp
+kubectl -n rp get pods
+kubectl -n rp get svc
+curl.exe -i http://localhost:30080/_health
+
+Esperado: `200 OK` y body `ok`
+
+# A) Modo NONE
+
+> Config: `web.local: none` y `api.local: none`
+
+### A1) WEB none: no debe pedir login
+
+curl.exe -i -H "Host: web.local" http://localhost:30080/
+
+Esperado: `200 OK` (contenido del upstream web)
+
+### A2) WEB none: /login debería existir solo si el server lo sirve siempre
+
+(Dependiendo de tu implementación, puede devolver login o 404; **no es requisito** en none)
+
+curl.exe -i -H "Host: web.local" http://localhost:30080/login
+
+### A3) API none: sin x-api-key debe dejar pasar
+
+curl.exe -i -H "Host: api.local" http://localhost:30080/get
+
+Esperado: `200 OK`
+
+### A4) API none: con x-api-key también debe dejar pasar
+
+curl.exe -i -H "Host: api.local" -H "x-api-key: nope" http://localhost:30080/get
+
+Esperado: `200 OK`
+
+---
+
+# B) Modo KEY
+
+> Config: `web.local: key` y `api.local: key`
+> Usa una key válida, ejemplo: `secret123`
+
+### B1) WEB key: sin key debe fallar (401)
+
+curl.exe -i -H "Host: web.local" http://localhost:30080/
+
+Esperado: `401 Unauthorized` (o tu mensaje de missing/invalid)
+
+### B2) WEB key: key válida debe pasar (200)
+
+curl.exe -i -H "Host: web.local" -H "x-api-key: secret123" http://localhost:30080/
+
+Esperado: `200 OK`
+
+### B3) WEB key: key inválida debe fallar (401)
+
+curl.exe -i -H "Host: web.local" -H "x-api-key: nope" http://localhost:30080/
+
+Esperado: `401 Unauthorized`
+
+---
+
+### B4) API key: sin key debe fallar (401)
+
+curl.exe -i -H "Host: api.local" http://localhost:30080/get
+
+Esperado: `401 Unauthorized`
+
+### B5) API key: key válida debe pasar (200)
+
+curl.exe -i -H "Host: api.local" -H "x-api-key: secret123" http://localhost:30080/get
+
+Esperado: `200 OK` (JSON de httpbin)
+
+### B6) API key: key inválida debe fallar (401)
+
+curl.exe -i -H "Host: api.local" -H "x-api-key: nope" http://localhost:30080/get
+
+Esperado: `401 Unauthorized`
+
+---
+
+# C) Modo PASS
+
+> Config: `web.local: pass` y `api.local: pass`
+> (Sí, aunque API usualmente es key, aquí lo probamos porque el profe pidió los 3 modos)
+
+## C-WEB (pass)
+
+### C1) WEB pass: sin cookie debe redirigir a /login
+
+curl.exe -i -H "Host: web.local" http://localhost:30080/
+
+Esperado: `302 Found` + `Location: /login`
+
+### C2) WEB pass: GET /login debe devolver HTML bonito
+
+curl.exe -i -H "Host: web.local" http://localhost:30080/login
+
+Esperado: `200 OK` y `Content-Type: text/html`
+
+### C3) WEB pass: login inválido debe mostrar error en HTML (403)
+
+curl.exe -i -H "Host: web.local" -X POST -d "username=bad&password=bad" http://localhost:30080/login
+
+Esperado: `403 Forbidden` y HTML con error
+
+### C4) WEB pass: login válido debe setear cookie y redirigir a /
+
+(guarda cookie en cookies.txt)
+
+curl.exe -i -c cookies.txt -b cookies.txt -H "Host: web.local" -X POST -d "username=pamela&password=ic7602" http://localhost:30080/login
+
+Esperado: `302 Found`, `Set-Cookie: session_id=...`, `Location: /`
+
+### C5) WEB pass: con cookie debe entrar al sitio (200)
+
+curl.exe -i -b cookies.txt -H "Host: web.local" http://localhost:30080/
+
+Esperado: `200 OK`
+
+### C6) WEB pass: logout debe borrar sesión y redirigir a /login
+
+curl.exe -i -b cookies.txt -H "Host: web.local" http://localhost:30080/logout
+
+Esperado: `302 Found` + `Location: /login` + cookie expirada
+
+### C7) WEB pass: después de logout, / debe volver a redirigir a login
+
+curl.exe -i -b cookies.txt -H "Host: web.local" http://localhost:30080/
+
+Esperado: `302` a `/login`
+
+---
+
+## C-API (pass)
+
+### C8) API pass: sin cookie debe redirigir a /login
+
+curl.exe -i -H "Host: api.local" http://localhost:30080/get
+
+Esperado: `302 Found` + `Location: /login`
+
+### C9) API pass: login válido en api.local (cookie)
+
+*(nota: aquí el login se hace con Host api.local para que auth.json y sesión calcen en ese host)*
+
+curl.exe -i -c api_cookies.txt -b api_cookies.txt -H "Host: api.local" -X POST -d "username=pamela&password=ic7602" http://localhost:30080/login
+
+Esperado: `302` + `Set-Cookie session_id`
+
+### C10) API pass: con cookie, /get debe devolver 200
+
+curl.exe -i -b api_cookies.txt -H "Host: api.local" http://localhost:30080/get
+
+Esperado: `200 OK`
+
+### C11) API pass: logout en api.local
+
+curl.exe -i -b api_cookies.txt -H "Host: api.local" http://localhost:30080/logout
+
+Esperado: `302` a `/login`
+
+### C12) API pass: luego del logout, /get vuelve a /login
+
+curl.exe -i -b api_cookies.txt -H "Host: api.local" http://localhost:30080/get
+
+Esperado: `302` a `/login`
+
+---
+

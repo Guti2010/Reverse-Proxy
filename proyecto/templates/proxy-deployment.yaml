@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-proxy
+spec:
+  replicas: {{ .Values.proxy.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-proxy
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-proxy
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/proxy-configmap.yaml") . | sha256sum }}
+        checksum/auth:  {{ include (print $.Template.BasePath "/proxy-auth-configmap.yaml") . | sha256sum }}
+        checksum/templates: {{ include (print $.Template.BasePath "/proxy-templates-configmap.yaml") . | sha256sum }}
+
+    spec:
+      {{- if .Values.proxy.waitForRedis }}
+      initContainers:
+        - name: wait-redis
+          image: busybox:1.36
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              echo "[wait-redis] esperando a Redis en ${REDIS_HOST}:${REDIS_PORT} ...";
+              until nc -z "${REDIS_HOST}" "${REDIS_PORT}"; do sleep 1; done;
+              echo "[wait-redis] Redis listo";
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-proxy-config
+      {{- end }}
+      containers:
+        - name: proxy
+          image: "{{ .Values.proxy.image }}:{{ .Values.proxy.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: {{ .Values.proxy.containerPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-proxy-config
+          readinessProbe:
+            httpGet:
+              path: /_health
+              port: {{ .Values.proxy.containerPort }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /_health
+              port: {{ .Values.proxy.containerPort }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          env:
+            - name: AUTH_CONFIG_PATH
+              value: /etc/proxy/auth/auth.json
+            - name: TEMPLATE_DIR
+              value: /etc/proxy/templates
+          volumeMounts:
+            - name: auth-config
+              mountPath: /etc/proxy/auth
+              readOnly: true
+            - name: html-templates
+              mountPath: /etc/proxy/templates
+              readOnly: true
+
+      volumes:
+        - name: auth-config
+          configMap:
+            name: {{ .Release.Name }}-proxy-auth
+        - name: html-templates
+          configMap:
+            name: {{ .Release.Name }}-proxy-templates
+

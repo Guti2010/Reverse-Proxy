@@ -1,0 +1,60 @@
+proxy:
+  image: c-reverse-proxy
+  tag: dev
+  replicaCount: 2
+  containerPort: 8080
+  service:
+    type: NodePort
+    port: 8080
+    nodePort: 30080
+  waitForRedis: true
+
+
+config:
+  LISTEN_PORT: "8080"
+  ROUTES: "web.local=proyecto-web:80,api.local=proyecto-api:80,tec=proyecto-tec:80"
+  DEFAULT_UPSTREAM: "proyecto-web:80"
+  ALLOW_ANY_HOST: "0"
+  MAX_HEADER_BYTES: "65536"
+  MAX_BODY_BYTES: "1048576"
+
+  CACHE_ENABLED: "1" # 1 es encendido
+  CACHE_POLICY: "LRU" # LRU | LFU | FIFO | MRU | RANDOM
+  CACHE_MAX_ITEMS: "10" 
+  CACHE_TTL_SECONDS: "60"
+  CACHE_MAX_OBJECT_BYTES: "262144"
+
+  REDIS_HOST: "redis-master"
+  REDIS_PORT: "6379"
+
+redis:
+  enabled: true
+  image: redis
+  tag: "7-alpine"
+  port: 6379
+  serviceName: redis-master
+auth:
+  hosts:
+    web.local:
+      mode: pass
+
+    api.local:
+      mode: key
+
+  users:
+    - username: pamela
+      password: ic7602
+    - username: alejandro
+      password: ic7602
+    - username: deyton
+      password: ic7602
+    - username: miguel
+      password: ic7602
+    - username: anthony
+      password: ic7602
+
+  keys:
+    - secret123
+    - secret456
+
+

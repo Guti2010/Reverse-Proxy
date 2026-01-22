@@ -1,0 +1,9 @@
+
+docker build -t c-reverse-proxy:dev -f .\proxy\Dockerfile .\proxy
+helm upgrade --install proyecto .\proyecto -n rp --create-namespace -f .\proyecto\values.yaml
+kubectl rollout status deploy/proyecto-proxy -n rp
+
+kubectl -n rp exec -it redis-master-0 -- redis-cli --scan --pattern "sess:*"
+kubectl -n rp exec -it redis-master-0 -- redis-cli GET sess:<PEGAR_SESSION_ID>
+
+
